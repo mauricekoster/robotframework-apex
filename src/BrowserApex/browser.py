@@ -253,6 +253,10 @@ class BrowserApex(Browser):
 
 
     @not_keyword
+    def field_should_be_equal(self, field_name, expected_value, real_value):
+        BuiltIn().should_be_equal_as_strings(expected_value, real_value, f"Field '{field_name}' values not equal: expected: {expected_value} <-> real: {real_value}")
+
+    @not_keyword
     def check_display_only(self, field_name, field_id, value, field_args):
         print(f"*INFO* Checking DisplayOnly '{field_name}' with value: {value}")
         display_elements = self.get_elements(f"{self.container} >> id={field_id}_DISPLAY")
@@ -262,7 +266,8 @@ class BrowserApex(Browser):
             element = self.get_element(f"{self.container} >> id={field_id}")
             real_value = self.get_text(element)
         real_value = real_value.strip()
-        BuiltIn().should_be_equal_as_strings(value, real_value, f"Field values not equal: {value} <-> {real_value}")
+        self.field_should_be_equal(field_name, value, real_value)
+        
         
     @not_keyword
     def check_text_field(self, field_name, field_id, value, field_args):
@@ -270,7 +275,7 @@ class BrowserApex(Browser):
         element = self.get_element(f"{self.container} >> id={field_id}")
         real_value = self.get_text(element)
         real_value = real_value.strip()
-        BuiltIn().should_be_equal_as_strings(value, real_value, f"Field values not equal: {value} <-> {real_value}")
+        self.field_should_be_equal(field_name, value, real_value)
 
     @not_keyword
     def check_select_list(self, field_name, field_id, value, field_args):
@@ -279,15 +284,14 @@ class BrowserApex(Browser):
         real_value = self.get_selected_options(element)
         if len(real_value) != 1:
             raise AssertionError("Expected 1 selected option")
-        BuiltIn().should_be_equal_as_strings(value, real_value[0], f"Field values not equal: {value} <-> {real_value}")
+        self.field_should_be_equal(field_name, value, real_value[0])
     
     @not_keyword
     def check_date_picker(self, field_name, field_id, value, field_args):
         print(f"*INFO* Checking DatePicker '{field_name}' with value: {value}")
         element = self.get_element(f"{self.container} >> id={field_id} >> //input")
         real_value = self.get_text(element)
-        BuiltIn().should_be_equal_as_strings(value, real_value, f"Field values not equal: {value} <-> {real_value}")
-
+        self.field_should_be_equal(field_name, value, real_value)
 
     @not_keyword
     def check_radio_group(self, field_name, field_id, value, field_args):
