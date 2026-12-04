@@ -50,6 +50,7 @@ class BrowserApex(Browser):
             'DisplayOnly': self.get_value_displayonly
         }
         self.field_check_callbacks = {
+            'Hidden': self.check_hidden,
             'DisplayOnly': self.check_display_only,
             'TextField': self.check_text_field,
             'SelectList': self.check_select_list,
@@ -104,36 +105,42 @@ class BrowserApex(Browser):
         print(f"*INFO* Filling text field '{field_name}' with value: {value}")
         element = self.get_element(f"{self.container} >> id={field_id}")
         self.fill_text(element, str(value))
+        self.wait_for_elements_state(element, ElementState.stable)
 
     @not_keyword
     def fill_text_autocomplete_field(self, field_name, field_id, value, field_args):
         print(f"*INFO* Filling text field with autocomplete '{field_name}' with value: {value}")
         element = self.get_element(f"{self.container} >> id={field_id} >> xpath=//input")
         self.fill_text(element, str(value))
+        self.wait_for_elements_state(element, ElementState.stable)
 
     @not_keyword
     def fill_textarea_field(self, field_name, field_id, value, field_args):
         print(f"*INFO* Filling textarea field '{field_name}' with value: {value}")
         element = self.get_element(f"{self.container} >> id={field_id}")
         self.fill_text(element, str(value))
+        self.wait_for_elements_state(element, ElementState.stable)
 
     @not_keyword
     def fill_number_field(self, field_name, field_id, value, field_args):
         print(f"*INFO* Filling text field '{field_name}' with value: {value}")
         element = self.get_element(f"{self.container} >> id={field_id}")
         self.fill_text(element, str(value))
+        self.wait_for_elements_state(element, ElementState.stable)
 
     @not_keyword
     def fill_password_field(self, field_name, field_id, value, field_args):
         print(f"*INFO* Filling password field '{field_name}'")
         element = self.get_element(f"{self.container} >> id={field_id}")
         self.fill_text(element, value)
+        self.wait_for_elements_state(element, ElementState.stable)
 
     @not_keyword
     def fill_select_field(self, field_name, field_id, value, field_args):
         print(f"*INFO* Filling select field '{field_name}' with value: {value}")
         element = self.get_element(f"{self.container} >> id={field_id}")
         self.select_options_by(element, SelectAttribute.label, value)
+        self.wait_for_elements_state(element, ElementState.stable)
 
     @not_keyword
     def fill_radio_group(self, field_name, field_id, value, field_args):
@@ -164,7 +171,7 @@ class BrowserApex(Browser):
         d = datetime.strptime(value, self.test_date_format)
         print(f"*INFO* datepicker variant: {display_as}. Using date format to type text: {date_format}")
         self.type_text(element, d.strftime(format=date_format))
-        
+        self.wait_for_elements_state(element, ElementState.stable)
 
     @not_keyword
     def fill_popup_lov(self, field_name, field_id, value, field_args):
@@ -255,6 +262,14 @@ class BrowserApex(Browser):
     @not_keyword
     def field_should_be_equal(self, field_name, expected_value, real_value):
         BuiltIn().should_be_equal_as_strings(expected_value, real_value, f"Field '{field_name}' values not equal: expected: {expected_value} <-> real: {real_value}")
+
+    @not_keyword
+    def check_hidden(self, field_name, field_id, value, field_args):
+        print(f"*INFO* Checking Hidden field '{field_name}' with value: {value}")
+        element = self.get_element(f"{self.container} >> id={field_id}")
+        real_value = self.get_text(element)
+        real_value = real_value.strip()
+        self.field_should_be_equal(field_name, value, real_value)
 
     @not_keyword
     def check_display_only(self, field_name, field_id, value, field_args):
