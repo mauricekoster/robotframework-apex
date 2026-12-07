@@ -3,6 +3,18 @@ import sys
 import tomllib
 from jinja2 import FileSystemLoader, Environment, ChoiceLoader, PackageLoader, TemplateNotFound, TemplateSyntaxError
 
+
+def get_project_root_path():
+    path = Path().cwd()
+    root = path.drive + path.root
+    while str(path) != str(root):
+        if (path / "robot.toml").exists() or (path / "pyproject.toml").exists():
+            return path
+        path = path.parent
+
+    return None
+
+
 def get_config_path():
     path = Path().cwd()
     root = path.drive + path.root
