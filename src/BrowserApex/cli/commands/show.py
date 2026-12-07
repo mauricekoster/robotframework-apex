@@ -65,31 +65,36 @@ def project_show(
         table.add_row(str(region.component_id), 
                       region.name, 
                       region.type, 
-                      region.appearance['template'],
-                      region.layout['parentRegion'],
-                      region.layout['slot'],
+                      region.appearance.template,
+                      region.layout.parentRegion,
+                      region.layout.slot,
                       )
 
     print(table)
-    
-    table = Table(title='Page items')
-    table.add_column("Seq.")
-    table.add_column("Name")
-    table.add_column("Type")
-    table.add_column("Label")
-    table.add_column("Region")
-    for pageitem in page.page_items:
-        table.add_row( str(pageitem.layout['sequence']), pageitem.name, pageitem.type, pageitem.label.get('label', '[red]?[/red]'), pageitem.layout['region'] ) 
-    print(table)
 
-    table = Table(title='Buttons')
-    table.add_column("Seq.")
-    table.add_column("Name")
-    table.add_column("Label")
-    table.add_column("Region")
-    for button in page.buttons:
-        table.add_row(str(button.layout['sequence']), button['buttonName'], button['label'], button.layout['region'])
-    print(table)
+    if page.page_items:
+        table = Table(title='Page items')
+        table.add_column("Seq.")
+        table.add_column("Name")
+        table.add_column("Type")
+        table.add_column("Label")
+        table.add_column("Region")
+        for pageitem in page.page_items:
+            if pageitem.label:
+                table.add_row( str(pageitem.layout.sequence), pageitem.name, pageitem.type, pageitem.label.get('label', '[red]?[/red]'), pageitem.layout.region ) 
+            else:
+                table.add_row( str(pageitem.layout.sequence), pageitem.name, pageitem.type, '[red]?[/red]', pageitem.layout.region ) 
+        print(table)
+
+    if page.buttons:
+        table = Table(title='Buttons')
+        table.add_column("Seq.")
+        table.add_column("Name")
+        table.add_column("Label")
+        table.add_column("Region")
+        for button in page.buttons:
+            table.add_row(str(button.layout.sequence), button.buttonName, button.label, button.layout.region)
+        print(table)
 
 
 if __name__=='__main__':

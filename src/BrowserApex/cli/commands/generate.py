@@ -33,17 +33,24 @@ def build_structure():
     for region in current_page.regions:
         name = region.name
         region_type = region.type
-        region_template = region.appearance['template']
+        region_template = region.appearance.template
         has_classic_report = region_type in ['Classic Report']
 
         # proces column if any
-        columns = [(col.heading.heading or col.columnName, col.columnName, col.type) for col in region.columns]
-            
+        if region.columns:
+            columns = [((col.heading and col.heading.heading) or col.columnName, col.columnName, col.type) for col in region.columns]
+        else:
+            columns = []
+
+        name_rf = name.upper()
+        name_rf = name_rf.replace(" ", "_")
+        name_rf = name_rf.replace("-", "_")
 
         regions[str(region.component_id)] = dict(
             region=region,
-            slot=region.layout['slot'],
+            slot=region.layout.slot,
             name=name,
+            name_rf=name_rf,
             type=region_type,
             template=region_template,
             fields=[],
@@ -57,8 +64,8 @@ def build_structure():
         region_ref = pageitem.layout.region
         region = _get_region(region_ref)
         start_region = region
-        while region.appearance['template'] not in ['Standard']:
-            region_ref = region.layout['parentRegion']
+        while region.appearance.template not in ['Standard']:
+            region_ref = region.layout.parentRegion
             if region_ref in [None, '', 'No Parent']:
                 region = start_region
                 break
@@ -77,8 +84,8 @@ def build_structure():
         region_ref = button.layout.region
         region = _get_region(region_ref)
         start_region = region
-        while region.appearance['template'] not in ['Standard']:
-            region_ref = region.layout['parentRegion']
+        while region.appearance.template not in ['Standard']:
+            region_ref = region.layout.parentRegion
             if region_ref in [None, '', 'No Parent']:
                 region = start_region
                 break
@@ -99,7 +106,7 @@ def build_structure():
 
         # List is also sorted on sequence
 
-        newlist = [(x.label.label or x.name, x.name, x.type[0].upper() + x.type[1:]) for x in sorted(r['fields'], key=lambda d: d['layout']['sequence'])]
+        newlist = [((x.label and x.label.label) or x.name, x.name, x.type[0].upper() + x.type[1:]) for x in sorted(r['fields'], key=lambda d: d.layout.sequence)]
         hiddenonly = True
         readonly = True
         for f in newlist:
@@ -132,19 +139,19 @@ def build_structure():
             current_r = r['region']
             location_path = []
             while True:
-                region_ref = current_r.layout['parentRegion']
+                region_ref = current_r.layout.parentRegion
                 if region_ref in ['', None, 'No Parent']:
-                    if current_r.appearance['template'] in ['Standard', 'standard']:
-                        location_path.append(('Region', current_r['name']))
+                    if current_r.appearance.template in ['Standard', 'standard']:
+                        location_path.append(('Region', current_r.name))
                     break
 
                 parent = _get_region(region_ref)
 
-                if parent.appearance['template'] in ['Tabs Container']:
-                    location_path.append(('Tab', current_r['name']))
+                if parent.appearance.template in ['Tabs Container']:
+                    location_path.append(('Tab', current_r.name))
                 else:
-                    if current_r.appearance['template'] in ['Standard', 'standard']:
-                        location_path.append(('Region', current_r['name']))
+                    if current_r.appearance.template in ['Standard', 'standard']:
+                        location_path.append(('Region', current_r.name))
 
                 current_r = parent
 
@@ -332,6 +339,7 @@ def page_generate(
         'press_button': "Page Press Button",
         'select_row': 'Select Row',
         'check_row': "Check Row",
+        'row_action': "Row Action",
         'fill': "Fill",
         'check': 'Check'
     }
@@ -390,4 +398,4 @@ if __name__ == '__main__':    # pragma: no cover
     # page_generate('examples/f300_page_9999.yaml')
     # page_generate('examples/f300_page_9999.yaml')
     # page_generate('P:/Downloads/f300_page_1100.yaml')
-    page_generate(page_id=1000)
+    page_generate(page_id=8640)

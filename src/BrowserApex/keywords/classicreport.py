@@ -22,7 +22,8 @@ class ClassicReport(LibraryComponent):
         })
 
         self.cell_check_callbacks = {
-            'PlainText': self.check_cell_plaintext
+            'PlainText': self.check_cell_plaintext,
+            'PlainText(basedonListofValues)': self.check_cell_plaintext
         }
 
 
@@ -68,14 +69,17 @@ class ClassicReport(LibraryComponent):
     def classic_report_row_action(self, locator, columns_definition, row_number, column_name):
         table_locator = self.library.get_locator('report_table')
         row_locator = self.library.get_locator('report_select_row', {"##ROWNR##": row_number})
-        column_id = columns_definition.get(column_name, None)
-        if column_id is None:
+        if column_name not in columns_definition:
             raise AssertionError(f"Column '{column_name}' not in column definition")
+        column_id, field_type, *field_args = columns_definition[column_name].split(':')
         cell_locator = self.library.get_locator('report_cell', {'##COL##': column_id})
 
         # Click in the link inside the table cell
         logger.info(f"Clicking link inside table cell '{column_name}'")
-        self.library.click(f'{locator} >> {table_locator} >> {row_locator} >> {cell_locator} >> xpath=//a')
+        if field_type in ['Link']:
+            self.library.click(f'{locator} >> {table_locator} >> {row_locator} >> {cell_locator} >> xpath=//a')
+        else:
+            self.library.click(f'{locator} >> {table_locator} >> {row_locator} >> {cell_locator}')
         self.library.wait_for_load()
 
 

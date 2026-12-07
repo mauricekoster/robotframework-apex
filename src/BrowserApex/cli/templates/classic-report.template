@@ -7,5 +7,14 @@
 
 {{ region.fullname }} {{ keywords.check_row }}
     [Arguments]    ${rownumber}    &{data}
+    &{extra}    Get Variable Value    &{{ '{' }}{{page.component_id}}_{{ region.name_rf }}_EXTRA_COLS{{ '}' }}   # robotcode: ignore[variable-not-found]
+    &{cols}    Create Dictionary    &{{ '{' }}{{page.component_id}}_{{ region.name_rf }}_COLS{{ '}' }}    &{extra}
     {{ locator(region.locator_path) }}
-    Classic Report Check Row    ${locator}    ${{ '{' }}{{page.component_id}}_{{ region.name_rf }}_COLS{{ '}' }}    ${rownumber}    ${data}
+    Classic Report Check Row    ${locator}    ${cols}    ${rownumber}    ${data}
+
+{{ region.fullname }} {{ keywords.row_action }}
+    [Arguments]    ${rownumber}    ${action_column}
+    &{extra}    Get Variable Value    &{{ '{' }}{{page.component_id}}_{{ region.name_rf }}_EXTRA_COLS{{ '}' }}   # robotcode: ignore[variable-not-found]
+    &{cols}    Create Dictionary    &{{ '{' }}{{page.component_id}}_{{ region.name_rf }}_COLS{{ '}' }}    &{extra}
+    {{ locator(region.locator_path) }}
+    Classic Report Row Action    ${locator}    ${cols}    ${rownumber}    ${action_column}

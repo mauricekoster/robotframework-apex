@@ -248,7 +248,7 @@ class BrowserApex(Browser):
 
                 used_value = self._field_commands.process_command(value)
 
-                if used_value:
+                if used_value is not None:
                     if cb is None:
                         raise RuntimeError(f"Field type {field_type} not supported")
                     cb(key, field_id, used_value, field_args)

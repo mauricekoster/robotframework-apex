@@ -8,7 +8,7 @@
 {%- else -%}
 {%- include "region.template" -%}
 {%- if region.has_classic_report -%}
-{%- include "classic-report.template" -%}
+{% include "classic-report.template" %}
 {% endif -%}
 {% endif -%}
 {% endfor -%}
