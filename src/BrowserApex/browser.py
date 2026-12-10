@@ -15,7 +15,8 @@ from .keywords import (
     FieldCommand, 
     LoginTemplate, 
     Region, 
-    Tab
+    Tab,
+    Wizard
 )
 
 
@@ -70,7 +71,7 @@ class BrowserApex(Browser):
             LoginTemplate(self),
             Region(self),
             Tab(self),
-
+            Wizard(self),
         ])
         
         

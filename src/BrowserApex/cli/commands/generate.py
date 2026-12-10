@@ -13,12 +13,17 @@ from python_oracle_apex import *
 current_page = None
 
 
-def _get_region(region_ref: str) -> Region:
-    pos = region_ref.find('@')
+def _get_region_ref(ref):
+    pos = ref.find('@')
     if pos > 0:  # APEX < 26
-        region_ref = region_ref[pos:]
+        return ref[pos:]
+    return ref
 
-    r = current_page.get_region(region_ref)
+
+def _get_region(region_ref: str) -> Region:
+    ref = _get_region_ref(region_ref)
+
+    r = current_page.get_region(ref)
     if type(r) is list:
         for reg in r:
             if reg.type in ['Static Content', 'staticContent']:
@@ -28,8 +33,55 @@ def _get_region(region_ref: str) -> Region:
     return region
             
 
-def build_structure():
+def dump_regions_map(regions, *fields_to_dump, show_only_visible=False):
+    for component_id, region in regions.items():
+        if show_only_visible and not region['is_visible']:
+            continue
+
+        print(f"id: {component_id} : {region['name']}")
+        for field in fields_to_dump:
+            if field in region:
+                print(f"\t{field}: {region[field]}")
+
+def region_is_visible(region: Region) -> bool:
+    region_type = region.type
+    region_template = region.appearance.template
+    parent = region.layout.parentRegion
+
+    match region_type:
+        case 'Static Content':
+            match region_template:
+                case 'Standard':
+                    return True
+
+                case _:
+                    return False
+                
+        case 'Form':
+            match region_template:
+                case 'Standard':
+                    return True
+
+                case _:
+                    return False
+                
+        case 'Classic Report':
+            match region_template:
+                case 'Standard':
+                    return True
+
+                case _:
+                    return False
+                
+        case _:
+            return False
+
+
+def build_structure(verbose: bool = False):
     regions = {}
+
+    # Gather initial information
+
     for region in current_page.regions:
         name = region.name
         region_type = region.type
@@ -50,29 +102,45 @@ def build_structure():
             region=region,
             slot=region.layout.slot,
             name=name,
+            fullname=name,
             name_rf=name_rf,
             type=region_type,
             template=region_template,
+            is_visible=region_is_visible(region),
             fields=[],
             columns=columns,
             buttons=[],
+            visible_parent=None,
             locator_path=[],
             has_classic_report=has_classic_report,
         )
 
+    if verbose:
+        print("\nRegions visibility, type and template\n")
+        dump_regions_map(regions, 'is_visible', 'template', 'type', show_only_visible=True)
+
+
+    # Construct path to top of hiearchy via visible regions for every region
+
+    for region in current_page.regions:
+        parent_ref = _get_region_ref(region.layout.parentRegion)
+        while parent_ref not in [None, '', 'No Parent']:
+            parent = _get_region(parent_ref)
+            if regions[parent.component_id]['is_visible']:
+                p = (parent.component_id, parent.name, parent.type, parent.appearance.template)
+                regions[region.component_id]['visible_parent'] = p
+
+            parent_ref = _get_region_ref(parent.layout.parentRegion)
+
+    if verbose:
+        print("\nVisible parent\n")
+        dump_regions_map(regions, 'visible_parent')
+
+    # Add page items to region
+
     for pageitem in current_page.page_items:
         region_ref = pageitem.layout.region
         region = _get_region(region_ref)
-        start_region = region
-        while region.appearance.template not in ['Standard']:
-            region_ref = region.layout.parentRegion
-            if region_ref in [None, '', 'No Parent']:
-                region = start_region
-                break
-
-            region = _get_region(region_ref)
-
-        
         region_id = str(region.component_id)
 
         if region_id not in regions:
@@ -80,18 +148,11 @@ def build_structure():
         
         regions[region_id]['fields'].append(pageitem)
 
+    # Add buttons to region
+
     for button in current_page.buttons:
         region_ref = button.layout.region
         region = _get_region(region_ref)
-        start_region = region
-        while region.appearance.template not in ['Standard']:
-            region_ref = region.layout.parentRegion
-            if region_ref in [None, '', 'No Parent']:
-                region = start_region
-                break
-            
-            region = _get_region(region_ref)
-
         region_id = str(region.component_id)
         
         if region_id not in regions:
@@ -99,14 +160,96 @@ def build_structure():
         
         regions[region_id]['buttons'].append(button)
 
+    if verbose:
+        print("\nFields and buttons\n")
+        dump_regions_map(regions, 'fields', 'buttons')
+
+    # Move field from not visble regions to visible parent
+
+    for component_id, region in regions.items():
+        visible = region['is_visible']
+        parent = region['visible_parent']
+
+        if visible:
+            continue
+
+        if parent:
+            parent_id, parent_name, parent_type, parent_template = parent
+            parent_region = regions[parent_id]
+
+            # Move pageitems
+            newlist = sorted(region['fields'], key=lambda d: d.layout.sequence)
+            parent_region['fields'].extend(newlist)
+            region['fields'] = []
+
+            # Move buttons
+            newlist = sorted(region['buttons'], key=lambda d: d.layout.sequence)
+            parent_region['buttons'].extend(newlist)
+            region['buttons'] = []
+
+            # Move classic report
+            has_classic_report = region['has_classic_report']
+            if has_classic_report:
+                parent_region['has_classic_report'] = has_classic_report
+            columns = region['columns']
+            parent_region['columns'].extend(columns)
+            region['has_classic_report'] = False
+            region['columns'] = []
+
+    if verbose:
+        print("\nMoved fields and buttons\n")
+        dump_regions_map(regions, 'fields', 'buttons', 'columns')
+
+    # Get names of visible regions and handle regions with same name (but different parent)
     region_names = {}
+
+    for r in regions.values():
+        if r['is_visible']:
+            name = r['name']
+            if name in region_names:
+                region_names[name].append(r)
+            else:
+                region_names[name] = [r]
+
+    for k, v in region_names.items():
+        if len(v) > 1:
+            # fix double names
+            for r in v:
+                name_rf = r['name_rf']
+                visible_parent = r['visible_parent']
+                if visible_parent is None:
+                    
+                    parent_ref = r['region'].layout.parentRegion
+                    parent = _get_region(parent_ref)
+                    if parent.appearance.template == 'Tabs Container':
+                        name = name_rf + '_' + parent.name.upper()
+                        name = name.replace(" ", "_")
+                        name = name.replace("-", "_")
+                        r['name_rf'] = name
+                        r['fullname'] = r['name'] + ' ' + parent.name
+                    else:
+                        print(f"Region '{k}' not unique, and no visible parents?")
+                else:
+                    parent_id, parent_name, parent_type, parent_template = visible_parent
+                    name = name_rf + '_' + parent_name.upper()
+                    name = name.replace(" ", "_")
+                    name = name.replace("-", "_")
+                    r['name_rf'] = name
+                    r['fullname'] = r['name'] + ' ' + parent_name
+        else:
+            r['fullname'] = r['name']
+
+    if verbose:
+        print("\nFix double names\n")
+        dump_regions_map(regions, 'name_rf', 'fullname', show_only_visible=True)
+
+    # Transform fields and determine hiddenonly and readonly
+
     for r in regions.values():
         # For fields we only need a label, id and type, example:
         # ...    Label=P1_NAME:TextField
 
-        # List is also sorted on sequence
-
-        newlist = [((x.label and x.label.label) or x.name, x.name, x.type[0].upper() + x.type[1:]) for x in sorted(r['fields'], key=lambda d: d.layout.sequence)]
+        newlist = [((x.label and x.label.label) or x.name, x.name, x.type[0].upper() + x.type[1:]) for x in r['fields']]
         hiddenonly = True
         readonly = True
         for f in newlist:
@@ -115,27 +258,19 @@ def build_structure():
             if f[2] not in ['Hidden', 'DisplayOnly']:
                 readonly = False
         r['fields'] = newlist
-
-        
-
-
         r['hiddenonly'] = hiddenonly
         r['readonly'] = readonly
-        r['fullname'] = r['name']
-        if len(newlist) > 0:
-            region_name = r['name']
-            if region_name in region_names:
-                if type(region_names[region_name]) is list:
-                    region_names[region_name].append(r)
-                else:
-                    region_names[region_name] = [region_names[region_name], r]
-            else:
-                region_names[region_name] = r
 
+    if verbose:
+        print("\nTransform fields and determine hiddenonly and readonly\n")
+        dump_regions_map(regions, 'fields', 'hiddenonly', 'readonly', show_only_visible=True)
+
+    # Determine locator path
+
+    for r in regions.values():
         # determine locator path
         if r['template'] in ['Standard', 'standard']:
 
-            print(f"Determine Region Location Path: {r['name']}")
             current_r = r['region']
             location_path = []
             while True:
@@ -157,25 +292,10 @@ def build_structure():
 
             location_path.reverse()
             r['locator_path'] = location_path
-            print(f"    {location_path}")
 
-    for k, v in region_names.items():
-        if type(v) is list:
-            nr = 1
-            # name is not unique
-            for r in v:
-                region_ref = r['region'].layout['parentRegion']
-                parent = _get_region(region_ref)
-                name = r['name'].upper() + '_' + parent.name.upper()
-                name = name.replace(" ", "_")
-                name = name.replace("-", "_")
-                r['name_rf'] = name
-                r['fullname'] = r['name'] + ' ' + parent.name
-                nr += 1
-        else:
-            v['name_rf'] = v['name'].upper()
-            v['name_rf'] = v['name_rf'].replace(" ", "_")
-            v['name_rf'] = v['name_rf'].replace("-", "_")
+    if verbose:
+        print("\nLocator path\n")    
+        dump_regions_map(regions, 'locator_path', show_only_visible=True)
 
     return regions
 
@@ -244,7 +364,8 @@ def read_breadcrumbs(cnf):
 @app.command(name='generate')
 def page_generate(
     pagefile: Annotated[str, typer.Argument(help="The filename of exported page (yaml or apx)")] = None,
-    page_id: Annotated[int, typer.Option("--page", "-p", help="Page ID.")] = None
+    page_id: Annotated[int, typer.Option("--page", "-p", help="Page ID.")] = None,
+    verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Verbose output")] = False
     ):
     """
     Generate page object.
@@ -288,8 +409,9 @@ def page_generate(
         active_breadcrumb = list(set(active_breadcrumb))
     else:
         active_breadcrumb = ['CHANGEME']
-    print(f"active breadcrumb: {active_breadcrumb}")
-    
+
+    if verbose:
+        print(f"active breadcrumb: {active_breadcrumb}")
 
     
     template_path = p
@@ -306,7 +428,7 @@ def page_generate(
         with open(fn, 'w') as f:
             f.write(main_template.render())
 
-        # TODO: Update main resource to include new pageobject resource
+        # Update main resource to include new pageobject resource
         res_fn : Path = folder / cnf['output'].get('mainresource', 'pageobjects.resource')
         if not res_fn.exists():
             print(f":floppy_disk: Scaffolding page objects main resource {res_fn}")
@@ -319,17 +441,17 @@ def page_generate(
     print(f":lab_coat: Processing page {current_page.component_id} - {current_page.name}")
     breadcrumb_region = None
     breadcrumb_id = None
-    regions = build_structure()
+    regions = build_structure(verbose)
+
+    if verbose:
+        dump_regions_map(regions, 'fields', 'columns', 'has_classic_report', show_only_visible=True)
+
+    # determine breadcrumb region
     for component_id, region in regions.items():
-        nr_fields = len(region['fields'])
-        nr_buttons = len(region['buttons'])
         if region['type'] in ['Breadcrumb']:
             breadcrumb_region = region
             breadcrumb_id = component_id
-        if nr_fields > 0 or nr_buttons > 0:
-            print(f"'{region['name']} ({component_id})' "
-                  f"fullname: '{region.get("fullname", "-")}' "
-                  f"slot: {region['slot']}  parent: {region['region'].layout.parentRegion}   nr fields: {nr_fields} button: {nr_buttons}")
+    
 
     if breadcrumb_region:
         del regions[breadcrumb_id]
@@ -344,7 +466,8 @@ def page_generate(
         'check': 'Check'
     }
     keywords.update(cnf['keywords'])
-    print(keywords)
+    if verbose:
+        print(keywords)
 
     print(f":floppy_disk: Reading resource {fn}")
     with open(fn, 'r') as f:
@@ -359,8 +482,6 @@ def page_generate(
             inside_block = True
 
         elif l.startswith('### PAGEGEN:END:SETTINGS'):
-            result.append('# TODO: SETTINGS')
-
             inside_block = False
 
         elif l.startswith('### PAGEGEN:BEGIN:VARIABLES'):
@@ -398,4 +519,4 @@ if __name__ == '__main__':    # pragma: no cover
     # page_generate('examples/f300_page_9999.yaml')
     # page_generate('examples/f300_page_9999.yaml')
     # page_generate('P:/Downloads/f300_page_1100.yaml')
-    page_generate(page_id=8640)
+    page_generate(page_id=1300, verbose=True)

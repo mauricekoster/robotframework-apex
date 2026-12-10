@@ -5,6 +5,7 @@ from .field_commands import FieldCommand
 from .region import Region
 from .tabs import Tab
 from .login import LoginTemplate
+from .wizard import Wizard
 
 
 __all__ = [
@@ -14,5 +15,6 @@ __all__ = [
     "FieldCommand",
     "LoginTemplate",
     "Region",
-    "Tab"
+    "Tab",
+    "Wizard"
 ]

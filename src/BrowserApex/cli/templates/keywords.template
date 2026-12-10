@@ -1,8 +1,15 @@
+{{ keywords.page_is_shown }}
+    Set Tags    p{{ '%04d' % page.component_id }}
+
+    {%- if breadcrumb %}
+    Breadcrumb Active    {{ '   '.join(active_breadcrumb) }}
+    {% endif %}
+
 {%- if breadcrumb %}
 {% include "breadcrumb.template" %}
 {% endif -%}
 
-{%- for comp_id, region in regions.items() %}
+{% for comp_id, region in regions.items() %}
 {%- if region.template in ['Login'] -%}
 {%- include "login.template" -%}
 {%- else -%}
