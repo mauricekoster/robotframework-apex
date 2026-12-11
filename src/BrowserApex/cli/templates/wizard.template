@@ -1,0 +1,6 @@
+
+{% if wizard.has_buttons %}
+{{ keywords.press_button }}
+    [Arguments]    ${button_name}
+    Wizard Button    ${button_name}
+{% endif %}

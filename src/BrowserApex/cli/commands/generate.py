@@ -440,21 +440,35 @@ def page_generate(
 
     print(f":lab_coat: Processing page {current_page.component_id} - {current_page.name}")
     breadcrumb_region = None
+    wizard = {
+        'has_buttons': False,
+        'region': None
+
+    }
+    wizard_id = None
     breadcrumb_id = None
     regions = build_structure(verbose)
 
     if verbose:
         dump_regions_map(regions, 'fields', 'columns', 'has_classic_report', show_only_visible=True)
 
-    # determine breadcrumb region
+    # determine wizard and breadcrumb region
     for component_id, region in regions.items():
         if region['type'] in ['Breadcrumb']:
             breadcrumb_region = region
             breadcrumb_id = component_id
+
+        if current_page.appearance.pageMode == 'Modal Dialog' and region['template'] == 'Buttons Container':
+            wizard['has_buttons'] = True
+            wizard['region'] = region
+            wizard_id = component_id
     
 
     if breadcrumb_region:
         del regions[breadcrumb_id]
+
+    if wizard_id:
+        del regions[wizard_id]
 
     keywords = {
         'page_is_shown': "Page Is Shown",
@@ -498,7 +512,14 @@ def page_generate(
             
         elif l.startswith('### PAGEGEN:END:KEYWORDS'):
             keywords_template = get_template('keywords', template_path)
-            keywords_lines = keywords_template.render(page=current_page, regions=regions, breadcrumb=breadcrumb_region, keywords=keywords, active_breadcrumb=active_breadcrumb)
+            keywords_lines = keywords_template.render(
+                page=current_page, 
+                regions=regions, 
+                breadcrumb=breadcrumb_region, 
+                keywords=keywords, 
+                active_breadcrumb=active_breadcrumb,
+                wizard=wizard
+                )
             result.extend(keywords_lines.split("\n"))
             inside_block = False
 

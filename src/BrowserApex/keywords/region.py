@@ -53,14 +53,16 @@ class Region(LibraryComponent):
     
 
     @keyword(tags=('Apex', 'Region'))
-    def select_region(self, region, parent=None):
+    def select_region(self, region, parent=None, index_element=0):
         if parent:
             locator = self.library.get_element(f"{parent} >> {self._get_region_locator(region)}")
         else:
             locator = self.library.get_element(f"{self._get_region_locator(region)}")
 
-        self._check_region_visible(region, locator)
-        return locator
+        elems = self.library.get_elements(locator)
+        l = elems[index_element]
+        self._check_region_visible(region, l)
+        return l
 
     @keyword(tags=('Apex', 'Region'))
     def select_region_by_id(self, region_id, parent=None):

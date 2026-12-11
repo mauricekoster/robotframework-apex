@@ -9,6 +9,8 @@
 {% include "breadcrumb.template" %}
 {% endif -%}
 
+{% include "wizard.template" %}
+
 {% for comp_id, region in regions.items() %}
 {%- if region.template in ['Login'] -%}
 {%- include "login.template" -%}
