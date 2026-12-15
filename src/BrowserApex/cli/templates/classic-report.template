@@ -18,3 +18,14 @@
     &{cols}    Create Dictionary    &{{ '{' }}{{page.component_id}}_{{ region.name_rf }}_COLS{{ '}' }}    &{extra}
     {{ locator(region.locator_path) }}
     Classic Report Row Action    ${locator}    ${cols}    ${rownumber}    ${action_column}
+
+{{ region.fullname }} {{ keywords.no_data_found }}
+    [Arguments]    ${message}=${None}
+    {{ locator(region.locator_path) }}
+    Classic Report No Data Found    ${locator}    ${message}
+
+{{ region.fullname }} {{ keywords.row_count }}
+    [Arguments]    ${expected_row_count}=${None}
+    {{ locator(region.locator_path) }}
+    ${real_count}=    Classic Report Row Count    ${locator}    ${expected_row_count}
+    RETURN    ${real_count}

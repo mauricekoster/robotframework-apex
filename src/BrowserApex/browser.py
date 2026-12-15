@@ -57,6 +57,7 @@ class BrowserApex(Browser):
             'SelectList': self.check_select_list,
             'DatePicker': self.check_date_picker,
             'RadioGroup': self.check_radio_group,
+            'PopupLOV': self.check_popuplov,
         }
 
         self.locators = {}
@@ -265,6 +266,12 @@ class BrowserApex(Browser):
         BuiltIn().should_be_equal_as_strings(expected_value, real_value, f"Field '{field_name}' values not equal: expected: {expected_value} <-> real: {real_value}")
 
     @not_keyword
+    def field_should_contain(self, field_name, expected_value, real_value):
+        if real_value not in expected_value:
+            BuiltIn().fail(f"Field '{field_name}' expected: '{expected_value}' not in: '{real_value}'")
+
+
+    @not_keyword
     def check_hidden(self, field_name, field_id, value, field_args):
         print(f"*INFO* Checking Hidden field '{field_name}' with value: {value}")
         element = self.get_element(f"{self.container} >> id={field_id}")
@@ -323,8 +330,14 @@ class BrowserApex(Browser):
                 raise AssertionError(f"Expected selected option {value}, but no option is selected")
         else:
             self.get_attribute(elements[0], 'aria-label', AssertionOperator.equals, value, f"Selected option is not same as expected {value}")
-    
-    
+
+    @not_keyword
+    def check_popuplov(self, field_name, field_id, value, field_args):
+        print(f"*INFO* Checking PopupLOV '{field_name}' with value: {value}")
+        element = self.get_element(f"{self.container} >> id={field_id}")
+        real_value = self.get_text(element)
+        self.field_should_contain(field_name, value, real_value)
+        
     @not_keyword
     def check_fields(self, locator, field_definition, data):
         self.container = locator

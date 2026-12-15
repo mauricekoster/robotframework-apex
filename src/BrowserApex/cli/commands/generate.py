@@ -476,6 +476,8 @@ def page_generate(
         'select_row': 'Select Row',
         'check_row': "Check Row",
         'row_action': "Row Action",
+        'no_data_found': 'No Data Found',
+        'row_count': 'Row Count',
         'fill': "Fill",
         'check': 'Check'
     }
