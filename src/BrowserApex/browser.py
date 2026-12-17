@@ -54,6 +54,8 @@ class BrowserApex(Browser):
             'Hidden': self.check_hidden,
             'DisplayOnly': self.check_display_only,
             'TextField': self.check_text_field,
+            'TextFieldwithautocomplete': self.check_text_field_autocomplete,
+            'Textarea': self.check_text_area,
             'SelectList': self.check_select_list,
             'DatePicker': self.check_date_picker,
             'RadioGroup': self.check_radio_group,
@@ -262,12 +264,19 @@ class BrowserApex(Browser):
 
 
     @not_keyword
+    def field_compare(self, field_name, expected_value, real_value):
+        if expected_value and expected_value[0] == '*':
+            self.field_should_contain(field_name, expected_value[1:], real_value)
+        else:
+            self.field_should_be_equal(field_name, expected_value, real_value)
+
+    @not_keyword
     def field_should_be_equal(self, field_name, expected_value, real_value):
         BuiltIn().should_be_equal_as_strings(expected_value, real_value, f"Field '{field_name}' values not equal: expected: {expected_value} <-> real: {real_value}")
 
     @not_keyword
     def field_should_contain(self, field_name, expected_value, real_value):
-        if real_value not in expected_value:
+        if expected_value not in real_value:
             BuiltIn().fail(f"Field '{field_name}' expected: '{expected_value}' not in: '{real_value}'")
 
 
@@ -277,19 +286,21 @@ class BrowserApex(Browser):
         element = self.get_element(f"{self.container} >> id={field_id}")
         real_value = self.get_text(element)
         real_value = real_value.strip()
-        self.field_should_be_equal(field_name, value, real_value)
+        self.field_compare(field_name, value, real_value)
 
     @not_keyword
     def check_display_only(self, field_name, field_id, value, field_args):
         print(f"*INFO* Checking DisplayOnly '{field_name}' with value: {value}")
+        oldtimeout = self.set_browser_timeout("10ms")
         display_elements = self.get_elements(f"{self.container} >> id={field_id}_DISPLAY")
+        self.set_browser_timeout(oldtimeout)
         if display_elements:
             real_value = self.get_text(display_elements[0])
         else:
             element = self.get_element(f"{self.container} >> id={field_id}")
             real_value = self.get_text(element)
         real_value = real_value.strip()
-        self.field_should_be_equal(field_name, value, real_value)
+        self.field_compare(field_name, value, real_value)
         
         
     @not_keyword
@@ -298,7 +309,23 @@ class BrowserApex(Browser):
         element = self.get_element(f"{self.container} >> id={field_id}")
         real_value = self.get_text(element)
         real_value = real_value.strip()
-        self.field_should_be_equal(field_name, value, real_value)
+        self.field_compare(field_name, value, real_value)
+
+    @not_keyword
+    def check_text_field_autocomplete(self, field_name, field_id, value, field_args):
+        print(f"*INFO* Checking TextField with autocomplete '{field_name}' with value: {value}")
+        element = self.get_element(f"{self.container} >> id={field_id}")
+        real_value = self.get_attribute(element, 'value')
+        real_value = real_value.strip()
+        self.field_compare(field_name, value, real_value)
+
+    @not_keyword
+    def check_text_area(self, field_name, field_id, value, field_args):
+        print(f"*INFO* Checking Textarea '{field_name}' with value: {value}")
+        element = self.get_element(f"{self.container} >> id={field_id}")
+        real_value = self.get_text(element)
+        real_value = real_value.strip()
+        self.field_compare(field_name, value, real_value)
 
     @not_keyword
     def check_select_list(self, field_name, field_id, value, field_args):
@@ -307,14 +334,19 @@ class BrowserApex(Browser):
         real_value = self.get_selected_options(element)
         if len(real_value) != 1:
             raise AssertionError("Expected 1 selected option")
-        self.field_should_be_equal(field_name, value, real_value[0])
+        self.field_compare(field_name, value, real_value[0])
     
     @not_keyword
     def check_date_picker(self, field_name, field_id, value, field_args):
         print(f"*INFO* Checking DatePicker '{field_name}' with value: {value}")
+        format = self.get_attribute(f"{self.container} >> id={field_id}", "format")
         element = self.get_element(f"{self.container} >> id={field_id} >> //input")
         real_value = self.get_text(element)
-        self.field_should_be_equal(field_name, value, real_value)
+        if format == 'YYYY-MM-DD':
+            real_value = real_value.split('-')
+            real_value.reverse()
+            real_value = '-'.join(real_value)
+        self.field_compare(field_name, value, real_value)
 
     @not_keyword
     def check_radio_group(self, field_name, field_id, value, field_args):

@@ -1,4 +1,4 @@
-from Browser import AssertionOperator
+from Browser import AssertionOperator, ElementState
 from robot.libraries.BuiltIn import BuiltIn
 from Browser.utils import PageLoadStates, logger
 from robot.api.deco import keyword, not_keyword
@@ -55,12 +55,16 @@ class Region(LibraryComponent):
     @keyword(tags=('Apex', 'Region'))
     def select_region(self, region, parent=None, index_element=0):
         if parent:
-            elems = self.library.get_elements(f"{parent} >> {self._get_region_locator(region)}")
+            locator = f"{parent} >> {self._get_region_locator(region)}"
         else:
-            elems = self.library.get_elements(f"{self._get_region_locator(region)}")
+            locator = f"{self._get_region_locator(region)}"
+
+        oldstrictmode = self.library.set_strict_mode(False)
+        self.library.wait_for_elements_state(locator, ElementState.visible)
+        elems = self.library.get_elements(locator)
+        self.library.set_strict_mode(oldstrictmode)
         l = elems[index_element]
 
-        self._check_region_visible(region, l)
         return l
 
     @keyword(tags=('Apex', 'Region'))
