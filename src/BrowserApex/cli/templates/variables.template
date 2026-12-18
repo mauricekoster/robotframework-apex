@@ -1,4 +1,5 @@
 {% for region in regions.values() %}
+{%- if region.is_visible %}
 {%- if region.fields %}
 &{{ '{' }}{{page.component_id}}_{{ region.name_rf }}_FIELDS{{ '}' }}
 {%- for label, name, type in region.fields %}
@@ -12,5 +13,5 @@
 ...    {{ label | replace("  ", " ")}}={{ name }}:{{ type | replace(" ","") }}
 {%- endfor -%}
 {%- endif -%}
-
+{%- endif -%}
 {% endfor %}

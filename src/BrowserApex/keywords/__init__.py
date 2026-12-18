@@ -6,7 +6,7 @@ from .region import Region
 from .tabs import Tab
 from .login import LoginTemplate
 from .wizard import Wizard
-
+from .substitution import Substitution
 
 __all__ = [
     "Breadcrumb",
@@ -15,6 +15,7 @@ __all__ = [
     "FieldCommand",
     "LoginTemplate",
     "Region",
+    "Substitution",
     "Tab",
     "Wizard"
 ]

@@ -15,6 +15,7 @@ from .keywords import (
     FieldCommand, 
     LoginTemplate, 
     Region, 
+    Substitution,
     Tab,
     Wizard
 )
@@ -65,7 +66,8 @@ class BrowserApex(Browser):
         self.locators = {}
 
         self._field_commands = FieldCommand(self)
-                
+        self._substitutions = Substitution(self)
+
         self.add_library_components([
             Breadcrumb(self),
             ClassicReport(self),
@@ -73,6 +75,7 @@ class BrowserApex(Browser):
             self._field_commands,
             LoginTemplate(self),
             Region(self),
+            self._substitutions,
             Tab(self),
             Wizard(self),
         ])

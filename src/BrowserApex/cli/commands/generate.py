@@ -84,6 +84,8 @@ def build_structure(verbose: bool = False):
 
     for region in current_page.regions:
         name = region.name
+        name = name.replace("  ", " ")
+
         region_type = region.type
         region_template = region.appearance.template
         has_classic_report = region_type in ['Classic Report']
@@ -127,7 +129,9 @@ def build_structure(verbose: bool = False):
         while parent_ref not in [None, '', 'No Parent']:
             parent = _get_region(parent_ref)
             if regions[parent.component_id]['is_visible']:
-                p = (parent.component_id, parent.name, parent.type, parent.appearance.template)
+                parent_name = parent.name
+                parent_name = parent_name.replace("  ", " ")
+                p = (parent.component_id, parent_name, parent.type, parent.appearance.template)
                 regions[region.component_id]['visible_parent'] = p
 
             parent_ref = _get_region_ref(parent.layout.parentRegion)
@@ -221,12 +225,14 @@ def build_structure(verbose: bool = False):
                     
                     parent_ref = r['region'].layout.parentRegion
                     parent = _get_region(parent_ref)
+                    parent_name = parent.name
+                    parent_name = parent_name.replace("  ", " ")
                     if parent.appearance.template == 'Tabs Container':
-                        name = name_rf + '_' + parent.name.upper()
+                        name = name_rf + '_' + parent_name.upper()
                         name = name.replace(" ", "_")
                         name = name.replace("-", "_")
                         r['name_rf'] = name
-                        r['fullname'] = r['name'] + ' ' + parent.name
+                        r['fullname'] = r['name'] + ' ' + parent_name
                     else:
                         print(f"Region '{k}' not unique, and no visible parents?")
                 else:

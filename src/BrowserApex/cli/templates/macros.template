@@ -1,6 +1,6 @@
 {% macro locator(lpath) -%}
     VAR    ${locator}    ${None}
 {% for (type, name) in lpath %}
-    ${locator}=    Select {{ type }}    {{ name }}    ${locator}
+    ${locator}=    Select {{ type }}    {{ name | replace('  ', '${SPACE}${SPACE}') }}    ${locator}
 {%- endfor -%}
 {%- endmacro %}

@@ -30,6 +30,7 @@ class Region(LibraryComponent):
             else:
                 raise AttributeError("No name in region")
 
+        region_name = self.library._substitutions.substitute(region_name)
         return self.library.get_locator('region', {'##NAME##': region_name})    
 
     @not_keyword
@@ -60,9 +61,11 @@ class Region(LibraryComponent):
             locator = f"{self._get_region_locator(region)}"
 
         oldstrictmode = self.library.set_strict_mode(False)
-        self.library.wait_for_elements_state(locator, ElementState.visible)
+        self.library.wait_for_elements_state(locator, ElementState.visible, timeout="10s")
         elems = self.library.get_elements(locator)
         self.library.set_strict_mode(oldstrictmode)
+        if len(elems)==0:
+            raise AssertionError(f"Region '{region}' not visible")
         l = elems[index_element]
 
         return l
